@@ -1,0 +1,53 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: shihui-rz-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: lime_flow
+      MYSQL_USER: lime
+      MYSQL_PASSWORD: lime123
+      TZ: Asia/Shanghai
+    ports:
+      - "3307:3306"
+    volumes:
+      - shihui_rz_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: ./backend
+    container_name: shihui-rz-backend
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      APP_DB_HOST: db
+      APP_DB_PORT: 3306
+      APP_DB_NAME: lime_flow
+      APP_DB_USER: lime
+      APP_DB_PASS: lime123
+      APP_JWT_SECRET: shihuiruzhibei-2026-jwt-secret-key
+      TZ: Asia/Shanghai
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8207:8207"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE: /api
+    container_name: shihui-rz-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3207:80"
+
+volumes:
+  shihui_rz_mysql:
+
